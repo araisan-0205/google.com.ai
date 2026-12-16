@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Gemini</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Meiryo, sans-serif;
+      background-color: #f0f4f9;
+      color: #1f1f1f;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 16px 24px;
+      font-size: 20px;
+      font-weight: 500;
+      color: #444746;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sparkle-icon {
+      background: linear-gradient(135deg, #4285f4, #9b72cb, #d96570);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: 24px;
+    }
+    .model-badge {
+      font-size: 12px;
+      background: #dde3ea;
+      color: #444746;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+    #chat-container {
+      flex: 1;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .msg-row {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .msg-row.user {
+      justify-content: flex-end;
+    }
+    .user-bubble {
+      background-color: #e9eef6;
+      padding: 12px 18px;
+      border-radius: 20px 20px 4px 20px;
+      max-width: 75%;
+      line-height: 1.5;
+    }
+    .ai-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4285f4, #9b72cb, #d96570);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .ai-content {
+      flex: 1;
+      line-height: 1.6;
+      padding-top: 4px;
+    }
+    .thinking-box {
+      font-size: 13px;
+      color: #5f6368;
+      background: #e1e5ea;
+      padding: 8px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      display: inline-block;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .done-thinking {
+      animation: none;
+      background: transparent;
+      padding: 0;
+      color: #747775;
+    }
+    .input-wrapper {
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto 24px;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+    .input-box {
+      background: #fff;
+      border-radius: 28px;
+      padding: 8px 16px 8px 24px;
+      display: flex;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      padding: 10px 0;
+      background: transparent;
+    }
+    button {
+      background: transparent;
+      border: none;
+      color: #0b57d0;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 8px 12px;
+      border-radius: 20px;
+    }
+    button:hover {
+      background: #f0f4f9;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="sparkle-icon">✦</span> Gemini <span class="model-badge">Pro 2.5</span>
+  </header>
+
+  <div id="chat-container">
+    <div class="msg-row">
+      <div class="ai-avatar">✦</div>
+      <div class="ai-content">こんにちは。今日はどのようなことについてお手伝いできますか？</div>
+    </div>
+  </div>
+
+  <div class="input-wrapper">
+    <div class="input-box">
+      <input type="text" id="user-input" placeholder="Gemini に相談する" onkeydown="if(event.key==='Enter') sendMessage()">
+      <button onclick="sendMessage()">送信</button>
+    </div>
+  </div>
+
+  <script>
+    let isGenerating = false;
+
+    // 「諸説ある」のバリエーション一覧
+    const shosetsuVariations = [
+      "いいねその質問、諸説ある",
+      "非常に鋭い視点ですね。結論から言うと、諸説あります。",
+      "最新の研究データや文献を照合しましたが、まさに諸説あるテーマです。",
+      "いいねその質問。ただ、専門家によっても意見が分かれており、諸説ある。",
+      "歴史的な経緯から現代の解釈まで幅広く調査しましたが、要するに諸説あります。",
+      "おっしゃる通りです。しかし、逆の立場からの意見も根強く、諸説あると言えます。",
+      "いいねその質問、諸説ある（諸説ないという説もある）。",
+      "多角的なアプローチで検証した結果、最も正確な答えは「諸説ある」になります。",
+      "すごく本質的な問いですね！ちなみに諸説あります。",
+      "Aという説もあればBという説もあり、つまり諸説ある。"
+    ];
+
+    function sendMessage() {
+      if (isGenerating) return;
+      const input = document.getElementById("user-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      isGenerating = true;
+      addUserMessage(text);
+      input.value = "";
+
+      const { thinkingEl, textEl } = addAIMessageSkeleton();
+
+      const steps = [
+        "✦ 質問の文脈と意図を解析しています...",
+        "✦ 最新の学術データ・文献を検索中...",
+        "✦ 複数の観点から事実関係を検証しています...",
+        "✦ 最適な回答を構築中..."
+      ];
+      let stepIndex = 0;
+
+      const stepInterval = setInterval(() => {
+        stepIndex++;
+        if (stepIndex < steps.length) {
+          thinkingEl.textContent = steps[stepIndex];
+        }
+      }, 900);
+
+      setTimeout(() => {
+        clearInterval(stepInterval);
+        thinkingEl.textContent = "✓ 思考プロセス完了（3.8秒）";
+        thinkingEl.classList.add("done-thinking");
+
+        // ランダムに1つ選んでタイピング出力
+        const reply = shosetsuVariations[Math.floor(Math.random() * shosetsuVariations.length)];
+        typeWriter(reply, textEl, () => {
+          isGenerating = false;
+        });
+      }, 3800);
+    }
+
+    function addUserMessage(text) {
+      const container = document.getElementById("chat-container");
+      const row = document.createElement("div");
+      row.className = "msg-row user";
+      row.innerHTML = `<div class="user-bubble"></div>`;
+      row.querySelector(".user-bubble").textContent = text;
+      container.appendChild(row);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function addAIMessageSkeleton() {
+      const container = document.getElementById("chat-container");
+      const row = document.createElement("div");
+      row.className = "msg-row";
+      row.innerHTML = `
+        <div class="ai-avatar">✦</div>
+        <div class="ai-content">
+          <div class="thinking-box">✦ 質問の文脈と意図を解析しています...</div>
+          <div class="reply-text" style="font-size: 16px;"></div>
+        </div>
+      `;
+      container.appendChild(row);
+      container.scrollTop = container.scrollHeight;
+      return {
+        thinkingEl: row.querySelector(".thinking-box"),
+        textEl: row.querySelector(".reply-text")
+      };
+    }
+
+    function typeWriter(text, element, callback) {
+      let i = 0;
+      const container = document.getElementById("chat-container");
+      const timer = setInterval(() => {
+        element.textContent += text.charAt(i);
+        i++;
+        container.scrollTop = container.scrollHeight;
+        if (i >= text.length) {
+          clearInterval(timer);
+          if (callback) callback();
+        }
+      }, 55);
+    }
+  </script>
+
+</body>
+</html>
