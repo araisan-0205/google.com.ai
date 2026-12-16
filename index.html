@@ -242,3 +242,217 @@
     }
   </style>
 </head>
+<body>
+
+  <header>
+    <span class="sparkle-icon">✦</span> Gemini <span class="model-badge">Pro 2.5</span>
+  </header>
+
+  <div id="chat-container">
+    <div class="msg-row">
+      <div class="ai-avatar">✦</div>
+      <div class="ai-content">こんにちは。今日はどのようなことについてお手伝いできますか？</div>
+    </div>
+  </div>
+
+  <div class="input-wrapper">
+    <div class="input-box">
+      <input type="text" id="user-input" placeholder="Gemini に相談する" onkeydown="if(event.key==='Enter') sendMessage()">
+      <button class="send-btn" onclick="sendMessage()">送信</button>
+    </div>
+  </div>
+
+  <script>
+    let isGenerating = false;
+
+    function generateLongShosetsuHTML(userText) {
+      let topic = userText.replace(/[？?！!。、]/g, "").trim();
+      if (topic.length > 16) {
+        topic = topic.substring(0, 16) + "…";
+      }
+
+      if (/(どっち|どちら|vs|ＶＳ|それとも|派)/.test(userText)) {
+        return `
+          <p>いいねその質問。<strong>「${topic}」</strong>については、長年にわたり多くの議論が交わされている非常に興味深いテーマです。主な見解は以下の2つに大別されます。</p>
+          <h4>1. 肯定・王道アプローチ（A説）</h4>
+          <ul>
+            <li><strong>歴史的背景：</strong>初期の段階から広く支持されており、再現性の高いデータが多く報告されています。</li>
+            <li><strong>メリット：</strong>直感的に理解しやすく、初心者から専門家まで安定した評価を得ています。</li>
+          </ul>
+          <h4>2. 革新・逆張りアプローチ（B説）</h4>
+          <ul>
+            <li><strong>最新の知見：</strong>近年の再検証により、従来の常識を覆す新たな視点が注目されています。</li>
+            <li><strong>メリット：</strong>特定の条件下では圧倒的なパフォーマンスを発揮するケースが確認されています。</li>
+          </ul>
+          <div class="conclusion-box">結論：双方に決定的な根拠が存在するため、一概に優劣をつけることは難しく、<strong>諸説あります。</strong></div>
+        `;
+      }
+
+      if (/(なぜ|なんで|理由|どうして|原因)/.test(userText)) {
+        return `
+          <p>非常に鋭い着眼点ですね。<strong>「${topic}」</strong>の背景にある要因については、複数の学術的・経験的アプローチから説明が試みられています。</p>
+          <h4>主な要因として挙げられる説</h4>
+          <ul>
+            <li><strong>第一の仮説（環境・外部要因説）：</strong>周囲の状況や時代背景が複雑に絡み合った結果、必然的に生じたとする考え方です。</li>
+            <li><strong>第二の仮説（構造・内部要因説）：</strong>対象そのものが持つ本来の性質やメカニズムに起因するという見方です。</li>
+            <li><strong>第三の仮説（偶然・複合説）：</strong>単一の理由ではなく、複数の小さな要素が重なり合った結果とする立場です。</li>
+          </ul>
+          <div class="conclusion-box">結論：どの仮説も一定の説得力を持っており、研究者によっても解釈が分かれるため<strong>諸説あります。</strong></div>
+        `;
+      }
+
+      if (/(おすすめ|オススメ|方法|やり方|教えて|どうやって|コツ)/.test(userText)) {
+        return `
+          <p><strong>「${topic}」</strong>についてですね。最適なアプローチを導き出すため、最新の事例と一般的なセオリーを整理しました。</p>
+          <h4>代表的な3つのアプローチ</h4>
+          <ul>
+            <li><strong>王道スタイル：</strong>基本に忠実に進める手法です。失敗のリスクが低いとされています。</li>
+            <li><strong>効率重視スタイル：</strong>近年のトレンドを取り入れた手法で、短期間での成果を重視する層に支持されています。</li>
+            <li><strong>直感・独自スタイル：</strong>あえてセオリーを外すことで、状況に応じた柔軟な対応を目指す考え方です。</li>
+          </ul>
+          <div class="conclusion-box">結論：個人の状況や前提条件によって最適解が大きく異なるため、まさに<strong>諸説あります。</strong></div>
+        `;
+      }
+
+      return `
+        <p>いいねその質問。<strong>「${topic}」</strong>というテーマは一見シンプルに見えますが、掘り下げると非常に奥深い論点を含んでいます。</p>
+        <h4>多角的な視点からの分析</h4>
+        <ul>
+          <li><strong>一般的な通説：</strong>多くの文献やデータにおいて、基本的な枠組みとして広く受け入れられている解釈です。</li>
+          <li><strong>批判的・別角度の視点：</strong>前提条件を変えると全く異なる結果が導き出されるため、慎重な議論を求める声も根強くあります。</li>
+          <li><strong>最新の動向：</strong>現在も新たな検証が続けられており、従来の定説がアップデートされる可能性が指摘されています。</li>
+        </ul>
+        <div class="conclusion-box">まとめ：以上の通り、どの立場を取るかによって答えが変わるため、現状では<strong>諸説あります。</strong></div>
+      `;
+    }
+
+    function sendMessage() {
+      if (isGenerating) return;
+      const input = document.getElementById("user-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      isGenerating = true;
+      addUserMessage(text);
+      input.value = "";
+
+      const { thinkingEl, bodyEl, contentEl } = addAIMessageSkeleton();
+
+      const shortTopic = text.length > 10 ? text.substring(0, 10) + "…" : text;
+      const steps = [
+        `✦ 「${shortTopic}」の文脈と論点を整理中...`,
+        "✦ 学術データベースおよび複数の文献を照合中...",
+        "✦ 賛否両論のデータを比較・構造化しています...",
+        "✦ 詳細な解説レポートを生成中..."
+      ];
+      let stepIndex = 0;
+
+      const stepInterval = setInterval(() => {
+        stepIndex++;
+        if (stepIndex < steps.length) {
+          thinkingEl.textContent = steps[stepIndex];
+        }
+      }, 850);
+
+      setTimeout(() => {
+        clearInterval(stepInterval);
+        thinkingEl.textContent = "✓ 思考プロセス完了（3.4秒）";
+        thinkingEl.classList.add("done-thinking");
+
+        const htmlContent = generateLongShosetsuHTML(text);
+        revealBlocks(htmlContent, bodyEl, () => {
+          if (Math.random() < 0.35) {
+            appendFeedbackCard(contentEl);
+          }
+          isGenerating = false;
+        });
+      }, 3400);
+    }
+
+    function addUserMessage(text) {
+      const container = document.getElementById("chat-container");
+      const row = document.createElement("div");
+      row.className = "msg-row user";
+      row.innerHTML = `<div class="user-bubble"></div>`;
+      row.querySelector(".user-bubble").textContent = text;
+      container.appendChild(row);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function addAIMessageSkeleton() {
+      const container = document.getElementById("chat-container");
+      const row = document.createElement("div");
+      row.className = "msg-row";
+      row.innerHTML = `
+        <div class="ai-avatar">✦</div>
+        <div class="ai-content">
+          <div class="thinking-box">✦ 質問の文脈と論点を整理中...</div>
+          <div class="reply-body"></div>
+        </div>
+      `;
+      container.appendChild(row);
+      container.scrollTop = container.scrollHeight;
+      return {
+        thinkingEl: row.querySelector(".thinking-box"),
+        bodyEl: row.querySelector(".reply-body"),
+        contentEl: row.querySelector(".ai-content")
+      };
+    }
+
+    function revealBlocks(htmlString, targetEl, callback) {
+      const temp = document.createElement("div");
+      temp.innerHTML = htmlString.trim();
+      const nodes = Array.from(temp.children);
+      const container = document.getElementById("chat-container");
+
+      let idx = 0;
+      const timer = setInterval(() => {
+        if (idx < nodes.length) {
+          targetEl.appendChild(nodes[idx]);
+          container.scrollTop = container.scrollHeight;
+          idx++;
+        } else {
+          clearInterval(timer);
+          if (callback) callback();
+        }
+      }, 350);
+    }
+
+    function appendFeedbackCard(contentEl) {
+      const container = document.getElementById("chat-container");
+      const card = document.createElement("div");
+      card.className = "feedback-card";
+      card.innerHTML = `
+        <div class="feedback-title">✦ 品質向上のためにお聞かせください：どちらの回答が好みですか？</div>
+        <div class="choice-grid">
+          <button class="choice-btn" onclick="selectChoice(this, 'A')">
+            <strong>回答 A（現在の解説）</strong><br>
+            多角的に分析した上で「諸説ある」とする回答
+          </button>
+          <button class="choice-btn" onclick="selectChoice(this, 'B')">
+            <strong>回答 B（別パターン）</strong><br>
+            結論を急がず「諸説ある」とまとめる回答
+          </button>
+        </div>
+        <div class="feedback-thanks" style="display:none;"></div>
+      `;
+      contentEl.appendChild(card);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function selectChoice(btn, type) {
+      const card = btn.closest(".feedback-card");
+      const buttons = card.querySelectorAll(".choice-btn");
+      buttons.forEach(b => b.disabled = true);
+      btn.classList.add("selected");
+
+      const thanks = card.querySelector(".feedback-thanks");
+      thanks.style.display = "block";
+      thanks.textContent = type === 'A'
+        ? "✓ フィードバックありがとうございます。どちらが良いかについても諸説あります。"
+        : "✓ 回答 B を選択しました。なお、AとBのどちらが優れているかについては諸説あります。";
+    }
+  </script>
+
+</body>
+</html>
