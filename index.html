@@ -2,7 +2,6 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <!-- スマホの画面幅に合わせるための必須設定 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Gemini</title>
   <style>
@@ -16,7 +15,6 @@
       margin: 0;
       display: flex;
       flex-direction: column;
-      /* スマホのアドレスバーを考慮した最新の高さ指定 */
       height: 100dvh;
       overflow: hidden;
     }
@@ -87,9 +85,10 @@
     }
     .ai-content {
       flex: 1;
-      line-height: 1.6;
+      line-height: 1.65;
       font-size: 15px;
       word-break: break-word;
+      min-width: 0;
     }
     .thinking-box {
       font-size: 12px;
@@ -97,7 +96,7 @@
       background: #e1e5ea;
       padding: 6px 12px;
       border-radius: 12px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: inline-block;
       animation: pulse 1.5s infinite;
     }
@@ -111,11 +110,94 @@
       padding: 0;
       color: #747775;
     }
+    .reply-body p {
+      margin: 0 0 10px;
+    }
+    .reply-body h4 {
+      margin: 14px 0 6px;
+      font-size: 15px;
+      color: #1f1f1f;
+    }
+    .reply-body ul {
+      margin: 6px 0 12px;
+      padding-left: 20px;
+    }
+    .reply-body li {
+      margin-bottom: 6px;
+    }
+    .conclusion-box {
+      background: #ffffff;
+      border-left: 4px solid #4285f4;
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin-top: 12px;
+      font-weight: 500;
+    }
+    .feedback-card {
+      margin-top: 16px;
+      background: #ffffff;
+      border: 1px solid #dce1e8;
+      border-radius: 14px;
+      padding: 12px 14px;
+      animation: fadeIn 0.4s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .feedback-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #5f6368;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .choice-btn {
+      background: #f8fafd;
+      border: 1px solid #c4c7c5;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: left;
+      font-size: 13px;
+      color: #1f1f1f;
+      cursor: pointer;
+      transition: all 0.2s;
+      line-height: 1.4;
+    }
+    .choice-btn:hover {
+      background: #e9eef6;
+      border-color: #0b57d0;
+    }
+    .choice-btn.selected {
+      background: #d3e3fd;
+      border-color: #0b57d0;
+      color: #041e49;
+      font-weight: 500;
+    }
+    .choice-btn:disabled {
+      cursor: default;
+      opacity: 0.7;
+    }
+    .choice-btn.selected:disabled {
+      opacity: 1;
+    }
+    .feedback-thanks {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #0b57d0;
+      font-weight: 500;
+    }
     .input-wrapper {
       max-width: 760px;
       width: 100%;
       margin: 0 auto;
-      /* iPhone等の下部ホームバー(Safe Area)に被らないよう余白を確保 */
       padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
       flex-shrink: 0;
       background-color: #f0f4f9;
@@ -132,13 +214,12 @@
       flex: 1;
       border: none;
       outline: none;
-      /* 16px以上にすることでiPhoneでタップ時の自動ズームを防止 */
       font-size: 16px;
       padding: 8px 0;
       background: transparent;
       min-width: 0;
     }
-    button {
+    .send-btn {
       background: transparent;
       border: none;
       color: #0b57d0;
@@ -149,11 +230,9 @@
       border-radius: 20px;
       flex-shrink: 0;
     }
-    button:active {
+    .send-btn:active {
       background: #e1e5ea;
     }
-
-    /* PCなど広い画面用の微調整 */
     @media (min-width: 768px) {
       header { padding: 16px 24px; font-size: 20px; }
       #chat-container { padding: 24px; gap: 24px; }
@@ -163,133 +242,3 @@
     }
   </style>
 </head>
-<body>
-
-  <header>
-    <span class="sparkle-icon">✦</span> Gemini <span class="model-badge">Pro 2.5</span>
-  </header>
-
-  <div id="chat-container">
-    <div class="msg-row">
-      <div class="ai-avatar">✦</div>
-      <div class="ai-content">こんにちは。今日はどのようなことについてお手伝いできますか？</div>
-    </div>
-  </div>
-
-  <div class="input-wrapper">
-    <div class="input-box">
-      <input type="text" id="user-input" placeholder="Gemini に相談する" onkeydown="if(event.key==='Enter') sendMessage()">
-      <button onclick="sendMessage()">送信</button>
-    </div>
-  </div>
-
-  <script>
-    let isGenerating = false;
-    let lastIndex = -1;
-
-    const shosetsuVariations = [
-      "いいねその質問、諸説ある",
-      "非常に鋭い視点ですね。結論から言うと、諸説あります。",
-      "最新の研究データや文献を照合しましたが、まさに諸説あるテーマです。",
-      "いいねその質問。ただ、専門家によっても意見が分かれており、諸説ある。",
-      "歴史的な経緯から現代の解釈まで幅広く調査しましたが、要するに諸説あります。",
-      "おっしゃる通りです。しかし、逆の立場からの意見も根強く、諸説あると言えます。",
-      "いいねその質問、諸説ある（諸説ないという説もある）。",
-      "多角的なアプローチで検証した結果、最も正確な答えは「諸説ある」になります。",
-      "すごく本質的な問いですね！ちなみに諸説あります。",
-      "Aという説もあればBという説もあり、つまり諸説ある。"
-    ];
-
-    function sendMessage() {
-      if (isGenerating) return;
-      const input = document.getElementById("user-input");
-      const text = input.value.trim();
-      if (!text) return;
-
-      isGenerating = true;
-      addUserMessage(text);
-      input.value = "";
-      // スマホで送信後にキーボードを閉じる場合は下の1行を有効化
-      // input.blur();
-
-      const { thinkingEl, textEl } = addAIMessageSkeleton();
-
-      const steps = [
-        "✦ 質問の文脈と意図を解析しています...",
-        "✦ 最新の学術データ・文献を検索中...",
-        "✦ 複数の観点から事実関係を検証しています...",
-        "✦ 最適な回答を構築中..."
-      ];
-      let stepIndex = 0;
-
-      const stepInterval = setInterval(() => {
-        stepIndex++;
-        if (stepIndex < steps.length) {
-          thinkingEl.textContent = steps[stepIndex];
-        }
-      }, 900);
-
-      setTimeout(() => {
-        clearInterval(stepInterval);
-        thinkingEl.textContent = "✓ 思考プロセス完了（3.8秒）";
-        thinkingEl.classList.add("done-thinking");
-
-        // 前回と連続で同じセリフが出ないように選択
-        let nextIndex;
-        do {
-          nextIndex = Math.floor(Math.random() * shosetsuVariations.length);
-        } while (nextIndex === lastIndex);
-        lastIndex = nextIndex;
-
-        typeWriter(shosetsuVariations[nextIndex], textEl, () => {
-          isGenerating = false;
-        });
-      }, 3800);
-    }
-
-    function addUserMessage(text) {
-      const container = document.getElementById("chat-container");
-      const row = document.createElement("div");
-      row.className = "msg-row user";
-      row.innerHTML = `<div class="user-bubble"></div>`;
-      row.querySelector(".user-bubble").textContent = text;
-      container.appendChild(row);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    function addAIMessageSkeleton() {
-      const container = document.getElementById("chat-container");
-      const row = document.createElement("div");
-      row.className = "msg-row";
-      row.innerHTML = `
-        <div class="ai-avatar">✦</div>
-        <div class="ai-content">
-          <div class="thinking-box">✦ 質問の文脈と意図を解析しています...</div>
-          <div class="reply-text"></div>
-        </div>
-      `;
-      container.appendChild(row);
-      container.scrollTop = container.scrollHeight;
-      return {
-        thinkingEl: row.querySelector(".thinking-box"),
-        textEl: row.querySelector(".reply-text")
-      };
-    }
-
-    function typeWriter(text, element, callback) {
-      let i = 0;
-      const container = document.getElementById("chat-container");
-      const timer = setInterval(() => {
-        element.textContent += text.charAt(i);
-        i++;
-        container.scrollTop = container.scrollHeight;
-        if (i >= text.length) {
-          clearInterval(timer);
-          if (callback) callback();
-        }
-      }, 55);
-    }
-  </script>
-
-</body>
-</html>
